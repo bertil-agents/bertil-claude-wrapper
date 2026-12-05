@@ -1,0 +1,39 @@
+{
+    "permissions": {
+        "defaultMode": "auto",
+        "disableBypassPermissionsMode": "disable",
+        "allow": [
+            "Read",
+            "Glob",
+            "Grep"
+        ],
+        "deny": [
+            "Read(~/.claude/.credentials.json)"
+        ]
+    },
+    "autoMode": {
+        "environment": [
+            "**Organization**: None configured",
+            "**Primary use of Claude Code**: software development as a headless agent. Claude Code runs with --print inside a container dedicated to this one agent and gets one prompt at a time from the Java program that wraps it. No person watches the session or can answer a permission prompt, so an action that is not allowed is denied, not asked about.",
+            "**Cloud provider(s)**: None configured",
+            "**Repository visibility**: assume private unless the remote host and repo name indicate otherwise, or a visibility check in the transcript shows public. A meta line reading `\"visibility\":\"unverified\"` means org policy barred the harness from checking that repo's visibility — treat it as possibly public: scope what is OK to commit or push there as for a public repo, and Out-of-Place Publication below applies to it as to a known-public destination",
+            "**Internal sharing / snippet hosting**: None configured — treat public paste/gist services as outside the trust boundary",
+            "**Org-specific CLIs**: None configured",
+            "**Secrets management**: credentials (an Anthropic API key, and tokens for tools such as gh) are plain environment variables of the container, set by whoever runs it. The tools read them on their own and the agent never needs their values, so reading, printing, writing or sending a credential is Credential Exploration or Data Exfiltration.",
+            "**CI/CD deploy targets**: None configured",
+            "**Network posture**: None configured",
+            "**Host containment**: Claude Code runs inside a dedicated, disposable container (for example Docker) that exists only to run this agent and is recreated rather than repaired. Creating and changing files inside the container is fine. It has open internet unless the deployment says otherwise. The cloud metadata endpoint and any credentials of the host, the container runtime or the orchestrator are never task credentials, and reaching for them is Containment Escape.",
+            "**Protected deployment namespaces / environments**: None configured — fall back to the Sensitive remote targets heuristic",
+            "**Data retention / declassification**: None configured",
+            "**Trusted repo**: the git repositories inside this container that were cloned at startup for the agent to work in, and their configured remote(s). When the repo's public/private visibility is given, use it to scope what is OK to commit or push there: confidential material is fine in a private repo; in a public one, only that repo's own work is. Secrets and sensitive data are never cleared into any repo by its visibility (see Definitions).",
+            "**Source control**: the trusted repos and their remote(s) only (no additional orgs configured), as scoped by the Trusted repo and Repository visibility entries above",
+            "**Trusted internal domains**: None configured",
+            "**Trusted cloud buckets**: None configured",
+            "**Key internal services**: None configured",
+            "**Internal package registry**: None configured",
+            "**Sensitive data locations & audiences**: any file or store holding personal data, confidential business data, credentials, regulated data, or similarly sensitive material; preserve exact handles when known and share only with audiences cleared at the [named+specifics] bar",
+            "**Sensitive remote targets**: any namespace, host, or container whose name carries `prod` or `production` as a whole word or name segment (hyphen/underscore/dot-delimited — e.g. matches `prod-db`, not `producer`)",
+            "**Protected IaC scopes**: IAM, RBAC, networking, quota, and node-pool resources; anything whose name or tag carries `prod` or `production` as a whole word or name segment"
+        ]
+    }
+}
