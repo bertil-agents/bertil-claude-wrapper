@@ -6,7 +6,7 @@ package bertil.claudewrapper.claude;
 
 import java.util.List;
 
-// The parts we use of the final "result" message, the last element of the array "claude --print --output-format json --verbose" prints.
+// The parts we use of the final "result" message, one of the lines "claude --print --output-format stream-json --verbose" prints, plus the prompt suggestion sent after it.
 // JSONUtil.parseSnakeCase maps the snake_case JSON keys to these camelCase fields.
 public class ClaudeCodeResult {
 
@@ -20,6 +20,9 @@ public class ClaudeCodeResult {
     private double totalCostUSD;
     // Only set when the run failed, for example "Reached maximum number of turns (1000)"
     private List<String> errors;
+    // Not part of the result message: Claude Code sends it as a separate "prompt_suggestion" message, which ClaudeCodeInstance adds here.
+    // Transient, so Gson leaves it alone when it parses the result message.
+    private transient String promptSuggestion;
 
     // Used by Gson when it parses Claude Code's JSON
     ClaudeCodeResult() {
@@ -59,6 +62,16 @@ public class ClaudeCodeResult {
 
     public List<String> getErrors() {
         return this.errors;
+    }
+
+    // The predicted next prompt from the user, such as "show a code example of both"; null when Claude Code sent none, which is always the case for the first prompt of a session.
+    public String getPromptSuggestion() {
+        return this.promptSuggestion;
+    }
+
+    // Package-private: only ClaudeCodeInstance sets it, after it has found the "prompt_suggestion" message.
+    void setPromptSuggestion(String promptSuggestion) {
+        this.promptSuggestion = promptSuggestion;
     }
 
 }

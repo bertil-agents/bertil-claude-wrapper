@@ -22,35 +22,54 @@ public class MainTests {
         LogServiceInterface logService = new LogServiceInterface() {
 
             @Override
-            public void log(Class<?> c, String message) {
-                System.out.println("[" + c.getSimpleName() + "] " + message);
+            public void debug(Class<?> c, String message) {
+                System.out.println("[DEBUG] [" + c.getSimpleName() + "] " + message);
             }
 
             @Override
-            public void logClaudeCodeInstanceInput(String prompt) {
-                System.out.println("[INPUT] " + prompt);
+            public void info(Class<?> c, String message) {
+                System.out.println("[INFO] [" + c.getSimpleName() + "] " + message);
             }
 
             @Override
-            public void logClaudeCodeInstanceOutput(ClaudeCodeResult result) {
-                System.out.println("[OUTPUT] " + (result.isError() ? "error: " + result.getErrors() : result.getResult()));
+            public void warning(Class<?> c, String message) {
+                System.out.println("[WARNING] [" + c.getSimpleName() + "] " + message);
             }
 
             @Override
-            public void logClaudeCodeInstanceRawResponse(String json) {
-                System.out.println("[RAW RESPONSE] " + json);
+            public void error(Class<?> c, String message) {
+                System.out.println("[ERROR] [" + c.getSimpleName() + "] " + message);
+            }
+
+            @Override
+            public void logClaudeCodeInstanceInput(String label, String prompt) {
+                System.out.println("[INPUT] [" + label + "] " + prompt);
+            }
+
+            @Override
+            public void logClaudeCodeInstanceOutput(String label, ClaudeCodeResult result) {
+                System.out.println("[OUTPUT] [" + label + "] " + (result.isError() ? "error: " + result.getErrors() : result.getResult()));
+            }
+
+            @Override
+            public void logClaudeCodeInstanceRawResponse(String label, String json) {
+                System.out.println("[RAW RESPONSE] [" + label + "] " + json);
             }
 
         };
 
         ClaudeCodeInstance claudeCodeInstance = new ClaudeCodeInstance(
                 logService,
-                new ProcessService(logService),
+                new ProcessService(),
+                "Test",
+                // The test asks Claude nothing about files, so the folder it runs from works as the working directory
+                Path.of("").toAbsolutePath().toString(),
                 "sonnet",
                 "low",
                 5,
                 1.0,
-                Path.of("claude-settings.json").toAbsolutePath().toString()
+                Path.of("claude-settings.json").toAbsolutePath().toString(),
+                null
         );
 
         ClaudeCodeResult first = claudeCodeInstance.prompt("Remember the word banana. Reply with just ok.");

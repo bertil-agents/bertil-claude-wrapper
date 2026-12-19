@@ -10,34 +10,49 @@ A small Java 17 library that runs the [Claude Code](https://claude.com/claude-co
 // Your own logger: you decide what happens with everything the wrapper logs
 LogServiceInterface logService = new LogServiceInterface() {
 
-    public void log(Class<?> c, String message) {
-        System.out.println("[" + c.getSimpleName() + "] " + message);
+    public void debug(Class<?> c, String message) {
+        System.out.println("[DEBUG] " + message);
     }
 
-    public void logClaudeCodeInstanceInput(String prompt) {
-        System.out.println("[INPUT] " + prompt);
+    public void info(Class<?> c, String message) {
+        System.out.println("[INFO] " + message);
     }
 
-    public void logClaudeCodeInstanceOutput(ClaudeCodeResult result) {
-        System.out.println("[OUTPUT] " + result.getResult());
+    public void warning(Class<?> c, String message) {
+        System.out.println("[WARNING] " + message);
     }
 
-    public void logClaudeCodeInstanceRawResponse(String json) {
-        // For example skip it, or store it: it holds every message of the run
+    public void error(Class<?> c, String message) {
+        System.out.println("[ERROR] " + message);
+    }
+
+    public void logClaudeCodeInstanceInput(String label, String prompt) {
+        System.out.println("[INPUT] [" + label + "] " + prompt);
+    }
+
+    public void logClaudeCodeInstanceOutput(String label, ClaudeCodeResult result) {
+        System.out.println("[OUTPUT] [" + label + "] " + result.getResult());
+    }
+
+    public void logClaudeCodeInstanceRawResponse(String label, String json) {
+        // For example skip it, or store it: it holds every message of the run, one JSON message per line
     }
 
 };
 
-ProcessService processService = new ProcessService(logService);
+ProcessService processService = new ProcessService();
 
 ClaudeCodeInstance claude = new ClaudeCodeInstance(
         logService,
         processService,
+        "George",    // label: what the instance is called in the log
+        "/path/to/example-repo",   // working directory: the folder Claude works in; it must already exist
         "opus",      // model: an alias such as "opus" or "sonnet", or a full model name
         "medium",    // effort: "low", "medium", "high", "xhigh" or "max", depending on the model
         1000,        // most turns per prompt
         100.0,       // highest cost per prompt in USD, by Claude Code's own estimate
-        Path.of("claude-settings.json").toAbsolutePath().toString()
+        Path.of("claude-settings.json").toAbsolutePath().toString(),
+        "Your name is George."     // added to the end of Claude Code's system prompt; null for none
 );
 
 ClaudeCodeResult response = claude.prompt("Reply with just pong");
@@ -48,9 +63,16 @@ ClaudeCodeResult next = claude.prompt("What did you just reply?");   // same con
 ```
 
 - `prompt(...)` blocks until the run is done. Prompts on one instance run one at a time.
-- A failed run (such as hitting the turn limit) is still returned, with `isError()` true and the reason in `getErrors()`. Only a run that printed no JSON at all (`claude` missing from the `PATH`, a crash) throws a `BertilException`.
-- `ClaudeCodeResult` also has `getSubtype()`, `getSessionID()`, `getNumTurns()`, `getDurationMS()` and `getTotalCostUSD()`.
-- Everything is logged through the `LogServiceInterface` you pass in, and you implement all of it: `log(Class, String)` for plain messages (the version at startup, command lines, a summary of each run), and `logClaudeCodeInstanceInput(String)`, `logClaudeCodeInstanceOutput(ClaudeCodeResult)` and `logClaudeCodeInstanceRawResponse(String)`, which get the data itself, so you can store or show it as you like.
+- A failed run (such as hitting the turn limit) is still returned, with `isError()` true and the reason in `getErrors()`. Only a run without a result message (`claude` missing from the `PATH`, a crash) or a killed prompt throws a `BertilException`.
+- `ClaudeCodeResult` also has `getSubtype()`, `getSessionID()`, `getNumTurns()`, `getDurationMS()`, `getTotalCostUSD()` and `getPromptSuggestion()`.
+    - `getTotalCostUSD()` is the cost of the whole session so far, not of that one prompt.
+    - `getPromptSuggestion()` is a predicted next prompt from the user; null when Claude Code sent none, which is always the case for the first prompt.
+- `claude.getTotalCostUSD()` and `claude.getTotalTurns()` add up every prompt of the instance so far.
+- These can be called from another thread while a prompt runs:
+    - `getStatus()` is `IDLE`, `WORKING` or `KILLED`.
+    - `getCurrentActivity()` says what Claude is doing, such as "Editing team.js" or "Thinking"; empty when no prompt is running.
+    - `kill()` ends the running prompt and everything it started, for good: that prompt throws, and so does every later one.
+- Everything is logged through the `LogServiceInterface` you pass in, and you implement all of it: `debug`, `info`, `warning` and `error` for plain messages (command lines, the version at startup, a summary of each run, failures), and `logClaudeCodeInstanceInput`, `logClaudeCodeInstanceOutput` and `logClaudeCodeInstanceRawResponse`, which get the instance's label and the data itself, so you can store or show it as you like.
 
 ## Requirements
 
@@ -79,7 +101,11 @@ Gson is under the Apache License 2.0; its license file is next to the jar.
 
 ## Permissions
 
-`claude-settings.json` decides what Claude Code may do, and only that file applies: the machine's personal Claude settings are skipped (`--setting-sources project`). Nobody can answer a permission prompt, so the default file uses auto mode, where a classifier checks each action before it runs; risky actions are denied and listed under `permission_denials` in the JSON passed to `logClaudeCodeInstanceRawResponse`.
+`claude-settings.json` decides what Claude Code may do. The machine's personal Claude settings are skipped (`--setting-sources project`), but the working directory's own `.claude/settings.json` is loaded too.
+
+> **Warning:** a project's `.claude/settings.json` can contain hooks, which are commands Claude Code runs on its own. Only use a working directory you trust, or run in a disposable container.
+
+Nobody can answer a permission prompt, so the default file uses auto mode, where a classifier checks each action before it runs; risky actions are denied and listed under `permission_denials` in the JSON passed to `logClaudeCodeInstanceRawResponse`.
 
 The file in this repository is a default example for a disposable container, not a finished policy:
 
